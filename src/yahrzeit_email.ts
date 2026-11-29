@@ -7,7 +7,7 @@ import {makeDb, MysqlDb} from './makedb.js';
 import {Metrics} from './metrics.js';
 import {
   getLogLevel,
-  getChagOnDate,
+  isChag,
   makeTransporter,
   htmlToTextOptions,
   msleep,
@@ -61,8 +61,7 @@ let db: MysqlDb;
 
 const today = dayjs(argv.date); // undefined => new Date()
 logger.debug(`Today is ${today.format('dddd')}`);
-const chag = getChagOnDate(today);
-if ((chag || today.day() === 6) && !argv.force) {
+if ((isChag(today) || today.day() === 6) && !argv.force) {
   // Cron fires Sun-Fri; Yom Tov takes days out of that. Counting the skips
   // keeps "did not mail today" distinguishable from "cron stopped running".
   metrics.finish('skipped');

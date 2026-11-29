@@ -1,4 +1,4 @@
-import {Event, getHolidaysOnDate, HDate} from '@hebcal/core';
+import {HDate, isYomTov} from '@hebcal/core';
 import {Dayjs} from 'dayjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -103,17 +103,19 @@ export function makeListMessage(opts: ListMessageOptions): SendMailOptions {
   return message;
 }
 
-export function getChagOnDate(d: Dayjs): Event | undefined {
-  const events = getHolidaysOnDate(new HDate(d.toDate())) || [];
-  return events.find(ev => ev.hasFlag('CHAG'));
+/**
+ * Returns true if the date is Yom Tov in either Israel or the Diaspora.
+ * The Diaspora schedule is a superset of Israel's, so `il=false` covers both.
+ */
+export function isChag(d: Dayjs): boolean {
+  return isYomTov(new HDate(d.toDate()), false);
 }
 
 /**
  * Bails out if today is a holiday
  */
 export function shouldSendEmailToday(today: Dayjs): boolean {
-  const chag = getChagOnDate(today);
-  if (chag) {
+  if (isChag(today)) {
     return false;
   }
   switch (today.day()) {
@@ -121,10 +123,10 @@ export function shouldSendEmailToday(today: Dayjs): boolean {
       return true; // Normal case: today is Thursday and it is not yontiff
     case 3:
       // send email today (Wednesday) because Thursday is yontiff
-      return Boolean(getChagOnDate(today.add(1, 'day')));
+      return isChag(today.add(1, 'day'));
     case 2:
       // send email today (Tuesday) because Wed & Thurs are both yontiff
-      return Boolean(getChagOnDate(today.add(1, 'day')) && getChagOnDate(today.add(2, 'day')));
+      return isChag(today.add(1, 'day')) && isChag(today.add(2, 'day'));
     default:
       // no email today - not Tue/Wed/Thu
       return false;
