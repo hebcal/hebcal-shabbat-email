@@ -54,6 +54,7 @@ if (argv.help) {
 }
 // allow sleeptime=0 for no sleep
 const sleeptime = argv.sleeptime === undefined ? 300 : +argv.sleeptime;
+const MAX_CONSECUTIVE_FAILURES = 10;
 
 const logger = pino({
   level: getLogLevel(argv),
@@ -169,6 +170,7 @@ async function mainInner(
   metrics.setGauge('hebcal_email_shabbat_recipients', {}, count);
   logger.info(`About to mail ${count} users`);
   let i = 0;
+  let consecutiveFailures = 0;
   for (const cfg of cfgs) {
     if (i % 200 === 0 || i === count - 1) {
       const cityDescr = cfg.location.getName();
@@ -179,12 +181,29 @@ async function mainInner(
       // of counter, instead of the whole run.
       metrics.flush();
     }
-    const info = await mailUser(transporter, cfg);
+    try {
+      const info = await mailUser(transporter, cfg);
+      if (!argv.dryrun) {
+        const accepted = writeLogLine(logStream, cfg, info!);
+        metrics.inc(
+          accepted ? 'hebcal_email_shabbat_sent_total' : 'hebcal_email_shabbat_send_failures_total'
+        );
+      }
+      consecutiveFailures = 0;
+    } catch (err) {
+      // One bad recipient shouldn't cost everyone after them their email.
+      // Nothing goes to the sent log, so a re-run will try this address again.
+      logger.error(err, `Failed to send to ${cfg.email}`);
+      metrics.inc('hebcal_email_shabbat_send_failures_total');
+      // A long unbroken run of errors means the relay is down, not the addresses
+      if (++consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+        logStream.end();
+        throw new Error(`Giving up after ${consecutiveFailures} consecutive send failures`, {
+          cause: err,
+        });
+      }
+    }
     if (!argv.dryrun) {
-      const accepted = writeLogLine(logStream, cfg, info!);
-      metrics.inc(
-        accepted ? 'hebcal_email_shabbat_sent_total' : 'hebcal_email_shabbat_send_failures_total'
-      );
       if (sleeptime && i !== count - 1) {
         msleep(sleeptime);
       }

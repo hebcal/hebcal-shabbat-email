@@ -1,6 +1,7 @@
 import {DeleteMessageCommand, Message, ReceiveMessageCommand, SQSClient} from '@aws-sdk/client-sqs';
 import fs from 'node:fs';
 import {parseArgs} from 'node:util';
+import type {SendMailOptions} from 'nodemailer';
 import pino from 'pino';
 import {
   getLogLevel,
@@ -268,6 +269,18 @@ async function readUnsubQueue(sqs: SQSClient, db: MysqlDb) {
   }
 }
 
+/**
+ * Sends a reply to an unsubscribe request. A failure is logged rather than
+ * thrown, so that it can't stop the queue drain and leave the batch undeleted.
+ */
+async function sendReply(message: SendMailOptions): Promise<void> {
+  try {
+    await transporter.sendMail(message);
+  } catch (err) {
+    logger.error(err, `Failed to send reply to ${message.to}`);
+  }
+}
+
 function errorMail(emailAddress: string) {
   const message = {
     from: 'Hebcal <shabbat-owner@hebcal.com>',
@@ -280,7 +293,7 @@ function errorMail(emailAddress: string) {
       'The email address used to send your message is not subscribed to the Shabbat ' +
       'candle lighting time list.\n\nRegards,\nhebcal.com\n\n',
   };
-  return transporter.sendMail(message);
+  return sendReply(message);
 }
 
 async function unsubscribe(
@@ -349,7 +362,7 @@ async function unsubscribe(
       'Hello,\n\nPer your request, you have been removed from the weekly ' +
       `Shabbat candle lighting time list.\n\nRegards,\nhebcal.com\n\n[id:${row.email_id}]\n`,
   };
-  return transporter.sendMail(message);
+  return sendReply(message);
 }
 
 async function main() {
