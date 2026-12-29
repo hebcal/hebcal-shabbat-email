@@ -1,4 +1,4 @@
-import {calendar, flags, Location} from '@hebcal/core';
+import {calendar, flags, Location, TimedEvent} from '@hebcal/core';
 import {describe, expect, it} from 'vitest';
 import {CalOptionsConfig, makeCalOptions} from '../src/calOptions.js';
 
@@ -48,5 +48,32 @@ describe('makeCalOptions', () => {
     const cfg = makeCfg({m: 0});
     expect(makeCalOptions(cfg, start, end).kiddushLevanaMaharil).toBeUndefined();
     expect(kiddushLevanaEvents(cfg)).toHaveLength(0);
+  });
+});
+
+describe('makeCalOptions candle lighting in Israel', () => {
+  const jerusalem = new Location(31.76, 35.23, true, 'Asia/Jerusalem', 'Jerusalem', 'IL', 281184);
+  const telAviv = new Location(32.08, 34.78, true, 'Asia/Jerusalem', 'Tel Aviv', 'IL', 293397);
+
+  function candleLighting(cfg: CalOptionsConfig) {
+    const events = calendar(makeCalOptions(cfg, start, end));
+    const ev = events.find(ev => ev.getDesc() === 'Candle lighting') as TimedEvent;
+    return ev.eventTimeStr;
+  }
+
+  it('treats a stored 18 as the local custom', () => {
+    // 40 minutes before sunset in Jerusalem, 20 in Tel Aviv
+    expect(candleLighting(makeCfg({location: jerusalem}))).toBe('17:18');
+    expect(candleLighting(makeCfg({location: telAviv}))).toBe(
+      candleLighting(makeCfg({location: telAviv, b: 20}))
+    );
+  });
+
+  it('honors any other stored value', () => {
+    expect(candleLighting(makeCfg({location: jerusalem, b: 22}))).toBe('17:36');
+  });
+
+  it('keeps 18 minutes in the Diaspora', () => {
+    expect(makeCalOptions(makeCfg(), start, end).candleLightingMins).toBe(18);
   });
 });

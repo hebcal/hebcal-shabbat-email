@@ -20,12 +20,16 @@ export function makeCalOptions(cfg: CalOptionsConfig, start: Date, end: Date): C
     end,
     location,
     candlelighting: true,
-    candleLightingMins: cfg.b,
     il: location.getIsrael(),
     sedrot: true,
     shabbatMevarchim: true,
     useElevation: cfg.ue,
   };
+  // In Israel, the stored default of 18 means "follow the local custom" (e.g.
+  // 40 minutes in Jerusalem), which @hebcal/core applies only when unset
+  if (!(options.il && cfg.b === 18)) {
+    options.candleLightingMins = cfg.b;
+  }
   if (typeof cfg.m === 'number') {
     options.havdalahMins = cfg.m;
   } else if (typeof cfg.td === 'number') {
