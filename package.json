@@ -1,6 +1,6 @@
 {
   "name": "hebcal-shabbat-email",
-  "version": "4.3.7",
+  "version": "4.3.8",
   "description": "Weekly shabbat times email subscription management for hebcal.com",
   "engines": {
     "node": ">= 24"

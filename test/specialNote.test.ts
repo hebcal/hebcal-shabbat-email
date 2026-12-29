@@ -1,4 +1,5 @@
-import {HDate, Location, months} from '@hebcal/core';
+import {Location} from '@hebcal/core';
+import {HDate, months} from '@hebcal/hdate';
 import dayjs from 'dayjs';
 import fs from 'node:fs';
 import os from 'node:os';

@@ -1,4 +1,5 @@
-import {HDate, isYomTov} from '@hebcal/core';
+import {isYomTov} from '@hebcal/core';
+import {HDate} from '@hebcal/hdate';
 import {Dayjs} from 'dayjs';
 import fs from 'node:fs';
 import path from 'node:path';

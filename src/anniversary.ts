@@ -1,6 +1,6 @@
 import dayjs, {Dayjs} from 'dayjs';
-import {HDate, months, getYahrzeitHD, getBirthdayHD} from '@hebcal/hdate';
-import {Event, flags, Locale} from '@hebcal/core';
+import {HDate, Locale, months, getYahrzeitHD, getBirthdayHD} from '@hebcal/hdate';
+import {Event, flags} from '@hebcal/core';
 import type {SendMailOptions} from 'nodemailer';
 import type {Logger} from 'pino';
 import {makeListMessage} from './common.js';
