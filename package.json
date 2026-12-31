@@ -1,6 +1,6 @@
 {
   "name": "hebcal-shabbat-email",
-  "version": "4.3.8",
+  "version": "4.4.0",
   "description": "Weekly shabbat times email subscription management for hebcal.com",
   "engines": {
     "node": ">= 24"
@@ -43,10 +43,10 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@aws-sdk/client-sqs": "^3.1198.0",
-    "@hebcal/core": "^7.0.0",
+    "@aws-sdk/client-sqs": "^3.1200.0",
+    "@hebcal/core": "^7.0.1",
     "@hebcal/geo-sqlite": "^8.0.0",
-    "@hebcal/hdate": "^0.24.0",
+    "@hebcal/hdate": "^0.24.1",
     "@hebcal/icalendar": "^7.1.0",
     "@hebcal/murmurhash3": "^1.0.0",
     "@hebcal/rest-api": "^7.4.0",
