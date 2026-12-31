@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import {htmlToText} from 'html-to-text';
 import pino from 'pino';
 import {parseArgs} from 'node:util';
 import nodemailer from 'nodemailer';
@@ -23,7 +24,6 @@ import {
   SubBase,
   SubInfo,
 } from './anniversary.js';
-import {htmlToText} from 'nodemailer-html-to-text';
 import {RowDataPacket} from 'mysql2';
 
 const {values: argv} = parseArgs({
@@ -77,6 +77,7 @@ async function sendMail(message: SendMailOptions): Promise<unknown> {
   if (argv.dryrun) {
     return {response: '250 OK', messageId: message.messageId, dryrun: true};
   } else {
+    message.text ??= htmlToText(message.html as string, htmlToTextOptions);
     return new Promise((resolve, reject) => {
       transporter.sendMail(message, (err, info) => {
         if (err) {
@@ -102,7 +103,6 @@ async function main() {
     transporter = argv.localhost
       ? nodemailer.createTransport({host: 'localhost', port: 25})
       : makeTransporter(config);
-    transporter.use('compile', htmlToText(htmlToTextOptions));
   }
 
   let sql = `SELECT e.id, e.email_addr, e.calendar_id, y.contents
