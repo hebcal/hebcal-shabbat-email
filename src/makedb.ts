@@ -1,5 +1,11 @@
 import fs from 'node:fs';
-import mysql, {Connection, ConnectionOptions, QueryOptions, RowDataPacket} from 'mysql2';
+import mysql, {
+  Connection,
+  ConnectionOptions,
+  QueryOptions,
+  RowDataPacket,
+  SslOptions,
+} from 'mysql2';
 import {Logger} from 'pino';
 
 export const LOGDIR = '/var/log/hebcal-email';
@@ -51,6 +57,34 @@ export class MysqlDb {
   }
 }
 
+/**
+ * Maps `hebcal.mysql.tls` to mysql2's `ssl` option. The values are the ones
+ * hebcal-api-go accepts, since both read the same INI file, except
+ * `preferred`: mysql2 cannot fall back to plaintext if the server lacks TLS.
+ * - unset or `false`: no TLS
+ * - `skip-verify`: TLS, without checking the server's certificate
+ * - `true`: TLS, checking the certificate and host name against the system CAs
+ *
+ * Anything else throws, so that a typo can't silently turn TLS off.
+ */
+export function mysqlSslOptions(value: string | boolean | undefined): SslOptions | undefined {
+  // the INI parser turns a bare true/false into a boolean
+  const tls = String(value ?? '')
+    .trim()
+    .toLowerCase();
+  switch (tls) {
+    case '':
+    case 'false':
+      return undefined;
+    case 'skip-verify':
+      return {rejectUnauthorized: false};
+    case 'true':
+      return {rejectUnauthorized: true, verifyIdentity: true};
+    default:
+      throw new Error(`Unsupported hebcal.mysql.tls "${tls}": use true, skip-verify or false`);
+  }
+}
+
 export function makeDb(logger: Logger, iniConfig: Record<string, string>): MysqlDb {
   const host = iniConfig['hebcal.mysql.host'];
   const port = +iniConfig['hebcal.mysql.port'] || 3306;
@@ -63,6 +97,7 @@ export function makeDb(logger: Logger, iniConfig: Record<string, string>): Mysql
     user,
     password,
     database,
+    ssl: mysqlSslOptions(iniConfig['hebcal.mysql.tls']),
   };
   return new MysqlDb(logger, connectionConfig);
 }

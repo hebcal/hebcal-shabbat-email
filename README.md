@@ -192,9 +192,13 @@ with `--ini`. Keys used:
 
 | Purpose        | Keys                                                                                                            |
 | -------------- | --------------------------------------------------------------------------------------------------------------- |
-| MySQL          | `hebcal.mysql.host`, `.port`, `.user`, `.password`, `.dbname`                                                   |
+| MySQL          | `hebcal.mysql.host`, `.port`, `.user`, `.password`, `.dbname`, `.tls`                                           |
 | SMTP relay     | `hebcal.email.shabbat.host`, `.user`, `.password`                                                               |
 | Amazon SQS/SES | `hebcal.aws.sqs.access_key`, `.secret_key`, `hebcal.aws.sns.email-bounce.url`, `hebcal.aws.sns.email-unsub.url` |
+
+`hebcal.mysql.tls` is `skip-verify` (TLS without checking the certificate),
+`true` (TLS, certificate checked against the system CAs) or `false` (the
+default). A `caching_sha2_password` database user needs TLS.
 
 ## Development
 
